@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator - Attendance System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --success-color: #06d6a0;
+            --dark-color: #1d3557;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        
+        .container-main {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            margin-bottom: 2rem;
+        }
+        
+        .card-header {
+            background: var(--primary-color);
+            color: white;
+            border-radius: 20px 20px 0 0 !important;
+            padding: 1.5rem;
+        }
+        
+        .card-header h2 {
+            margin: 0;
+            font-weight: 700;
+        }
+        
+        .card-body {
+            padding: 2rem;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+        
+        .form-control {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        
+        .btn-primary:hover {
+            background: #3651d4;
+        }
+        
+        .btn-success {
+            background: var(--success-color);
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        
+        .qr-container {
+            text-align: center;
+            padding: 2rem;
+            background: #f8f9fa;
+            border-radius: 15px;
+            margin-top: 1rem;
+        }
+        
+        .qr-container canvas {
+            max-width: 100%;
+            border-radius: 10px;
+        }
+        
+        .employee-details {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: white;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .generated-qrs {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+        
+        .qr-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+        
+        .qr-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .qr-card canvas {
+            max-width: 150px;
+            height: auto;
+        }
+        
+        .qr-card .name {
+            font-weight: 600;
+            color: var(--dark-color);
+            margin-top: 1rem;
+        }
+        
+        .qr-card .id {
+            font-size: 0.875rem;
+            color: #6c757d;
+        }
+        
+        .qr-card .btn-download {
+            margin-top: 1rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+        
+        .batch-input {
+            font-family: monospace;
+            height: 200px;
+        }
+        
+        .instructions {
+            background: #fff3cd;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .instructions h5 {
+            color: #856404;
+        }
+        
+        .instructions ul {
+            margin-bottom: 0;
+            color: #856404;
+        }
+        
+        .tab-content {
+            padding: 1.5rem 0;
+        }
+        
+        .nav-tabs .nav-link {
+            border: none;
+            color: #6c757d;
+            font-weight: 500;
+            padding: 0.75rem 1.5rem;
+            border-radius: 10px;
+            margin-right: 0.5rem;
+        }
+        
+        .nav-tabs .nav-link.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .nav-tabs .nav-link:hover:not(.active) {
+            background: #f8f9fa;
+        }
+        
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .card {
+                box-shadow: none;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .qr-card {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-main">
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="fas fa-qrcode me-2"></i>QR Code Generator</h2>
+                <p class="mb-0 mt-2 opacity-75">Generate unique QR codes for employee attendance</p>
+            </div>
+            <div class="card-body">
+                <!-- Tabs -->
+                <ul class="nav nav-tabs no-print" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" data-bs-toggle="tab" href="#singleTab">
+                            <i class="fas fa-user me-1"></i>Single QR
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" data-bs-toggle="tab" href="#batchTab">
+                            <i class="fas fa-users me-1"></i>Batch Generate
+                        </a>
+                    </li>
+                </ul>
+                
+                <div class="tab-content">
+                    <!-- Single QR Tab -->
+                    <div id="singleTab" class="tab-pane fade show active">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <form id="singleForm">
+                                    <div class="mb-3">
+                                        <label class="form-label">Employee ID *</label>
+                                        <input type="text" class="form-control" id="employeeId" placeholder="e.g., EMP001" required>
+                                        <small class="text-muted">This ID will be encoded in the QR code</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Employee Name (Optional)</label>
+                                        <input type="text" class="form-control" id="employeeName" placeholder="e.g., John Doe">
+                                        <small class="text-muted">For display purposes only, not encoded in QR</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">QR Code Size</label>
+                                        <select class="form-control" id="qrSize">
+                                            <option value="150">Small (150px)</option>
+                                            <option value="200" selected>Medium (200px)</option>
+                                            <option value="300">Large (300px)</option>
+                                            <option value="400">Extra Large (400px)</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-qrcode me-2"></i>Generate QR Code
+                                    </button>
+                                </form>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="qr-container" id="singleQrContainer">
+                                    <i class="fas fa-qrcode fa-5x text-muted mb-3"></i>
+                                    <p class="text-muted">QR code will appear here</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Batch Generate Tab -->
+                    <div id="batchTab" class="tab-pane fade">
+                        <div class="instructions">
+                            <h5><i class="fas fa-info-circle me-1"></i>Instructions</h5>
+                            <ul>
+                                <li>Enter one employee per line</li>
+                                <li>Format: <code>EMPLOYEE_ID,Employee Name</code></li>
+                                <li>Example: <code>EMP001,John Doe</code></li>
+                                <li>Name is optional: <code>EMP002</code> is also valid</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Employee List</label>
+                            <textarea class="form-control batch-input" id="batchInput" placeholder="EMP001,John Doe
+EMP002,Jane Smith
+EMP003,Bob Wilson"></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">QR Code Size</label>
+                            <select class="form-control" id="batchQrSize" style="width: auto;">
+                                <option value="150" selected>Small (150px)</option>
+                                <option value="200">Medium (200px)</option>
+                                <option value="250">Large (250px)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="d-flex gap-2 mb-4">
+                            <button type="button" class="btn btn-primary" onclick="generateBatchQR()">
+                                <i class="fas fa-qrcode me-2"></i>Generate All QR Codes
+                            </button>
+                            <button type="button" class="btn btn-success" onclick="printQRCodes()">
+                                <i class="fas fa-print me-2"></i>Print All
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="downloadAllQR()">
+                                <i class="fas fa-download me-2"></i>Download All (ZIP)
+                            </button>
+                        </div>
+                        
+                        <div class="generated-qrs" id="batchQrContainer">
+                            <p class="text-muted text-center w-100">Generated QR codes will appear here</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Usage Guide -->
+        <div class="card no-print">
+            <div class="card-body">
+                <h4><i class="fas fa-book me-2"></i>How to Use QR Codes</h4>
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-print fa-3x text-primary"></i>
+                        </div>
+                        <h5 class="text-center">1. Print QR Codes</h5>
+                        <p class="text-muted">Generate and print QR codes for each employee. You can print on ID cards, stickers, or paper badges.</p>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-id-card fa-3x text-success"></i>
+                        </div>
+                        <h5 class="text-center">2. Distribute to Employees</h5>
+                        <p class="text-muted">Give each employee their unique QR code. They should keep it accessible for daily scanning.</p>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-camera fa-3x text-info"></i>
+                        </div>
+                        <h5 class="text-center">3. Scan for Attendance</h5>
+                        <p class="text-muted">Employees scan their QR code using the webcam scanner when entering and leaving the office.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script>
+        // Single QR Generation
+        document.getElementById('singleForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const employeeId = document.getElementById('employeeId').value.trim();
+            const employeeName = document.getElementById('employeeName').value.trim();
+            const size = parseInt(document.getElementById('qrSize').value);
+            
+            if (!employeeId) {
+                alert('Please enter an Employee ID');
+                return;
+            }
+            
+            const container = document.getElementById('singleQrContainer');
+            container.innerHTML = '';
+            
+            // Create canvas for QR code
+            const qrDiv = document.createElement('div');
+            qrDiv.id = 'qrCanvas';
+            container.appendChild(qrDiv);
+            
+            QRCode.toCanvas(employeeId, { 
+                width: size, 
+                margin: 2,
+                color: {
+                    dark: '#1d3557',
+                    light: '#ffffff'
+                }
+            }, function(error, canvas) {
+                if (error) {
+                    console.error(error);
+                    container.innerHTML = '<p class="text-danger">Error generating QR code</p>';
+                    return;
+                }
+                
+                qrDiv.innerHTML = '';
+                qrDiv.appendChild(canvas);
+                
+                // Add employee details
+                const details = document.createElement('div');
+                details.className = 'employee-details';
+                details.innerHTML = `
+                    <strong>${employeeName || 'Employee'}</strong><br>
+                    <small class="text-muted">ID: ${employeeId}</small>
+                `;
+                container.appendChild(details);
+                
+                // Add download button
+                const downloadBtn = document.createElement('button');
+                downloadBtn.className = 'btn btn-success mt-3';
+                downloadBtn.innerHTML = '<i class="fas fa-download me-2"></i>Download QR Code';
+                downloadBtn.onclick = function() {
+                    downloadSingleQR(canvas, employeeId, employeeName);
+                };
+                container.appendChild(downloadBtn);
+            });
+        });
+        
+        // Download single QR
+        function downloadSingleQR(canvas, id, name) {
+            const link = document.createElement('a');
+            link.download = `QR_${id}_${name || 'employee'}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+        
+        // Batch QR Generation
+        function generateBatchQR() {
+            const input = document.getElementById('batchInput').value.trim();
+            const size = parseInt(document.getElementById('batchQrSize').value);
+            const container = document.getElementById('batchQrContainer');
+            
+            if (!input) {
+                alert('Please enter employee data');
+                return;
+            }
+            
+            const lines = input.split('\n').filter(line => line.trim());
+            
+            if (lines.length === 0) {
+                alert('No valid employee data found');
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            lines.forEach((line, index) => {
+                const parts = line.split(',');
+                const employeeId = parts[0].trim();
+                const employeeName = parts[1] ? parts[1].trim() : `Employee ${index + 1}`;
+                
+                if (!employeeId) return;
+                
+                const card = document.createElement('div');
+                card.className = 'qr-card';
+                card.id = `qr-${employeeId}`;
+                
+                const canvasContainer = document.createElement('div');
+                card.appendChild(canvasContainer);
+                
+                QRCode.toCanvas(employeeId, { 
+                    width: size, 
+                    margin: 2,
+                    color: {
+                        dark: '#1d3557',
+                        light: '#ffffff'
+                    }
+                }, function(error, canvas) {
+                    if (error) {
+                        console.error(error);
+                        return;
+                    }
+                    
+                    canvasContainer.appendChild(canvas);
+                    
+                    card.innerHTML += `
+                        <div class="name">${employeeName}</div>
+                        <div class="id">${employeeId}</div>
+                        <button class="btn btn-outline-primary btn-download" onclick="downloadCardQR('${employeeId}', '${employeeName}')">
+                            <i class="fas fa-download"></i>
+                        </button>
+                    `;
+                });
+                
+                container.appendChild(card);
+            });
+        }
+        
+        // Download individual card QR
+        function downloadCardQR(id, name) {
+            const card = document.getElementById(`qr-${id}`);
+            const canvas = card.querySelector('canvas');
+            
+            if (canvas) {
+                const link = document.createElement('a');
+                link.download = `QR_${id}_${name}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            }
+        }
+        
+        // Print all QR codes
+        function printQRCodes() {
+            window.print();
+        }
+        
+        // Download all as ZIP
+        async function downloadAllQR() {
+            const container = document.getElementById('batchQrContainer');
+            const cards = container.querySelectorAll('.qr-card');
+            
+            if (cards.length === 0) {
+                alert('Please generate QR codes first');
+                return;
+            }
+            
+            const zip = new JSZip();
+            const folder = zip.folder('QR_Codes');
+            
+            cards.forEach(card => {
+                const canvas = card.querySelector('canvas');
+                const name = card.querySelector('.name')?.textContent || 'employee';
+                const id = card.querySelector('.id')?.textContent || 'unknown';
+                
+                if (canvas) {
+                    const data = canvas.toDataURL('image/png').split(',')[1];
+                    folder.file(`QR_${id}_${name}.png`, data, { base64: true });
+                }
+            });
+            
+            const content = await zip.generateAsync({ type: 'blob' });
+            saveAs(content, 'QR_Codes.zip');
+        }
+        
+        // Sample data
+        document.getElementById('batchInput').value = `EMP001,John Doe
+EMP002,Jane Smith
+EMP003,Bob Wilson
+EMP004,Alice Johnson
+EMP005,Charlie Brown`;
+    </script>
+</body>
+</html>

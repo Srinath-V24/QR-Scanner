@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Attendance System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin-body">
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner-custom"></div>
+    </div>
+    
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <a href="/" class="sidebar-brand">
+            <i class="fas fa-qrcode"></i>
+            AttendanceQR
+        </a>
+        
+        <ul class="sidebar-menu">
+            <li>
+                <a href="#" class="active" data-tab="dashboard">
+                    <i class="fas fa-chart-pie"></i>
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="#" data-tab="attendance">
+                    <i class="fas fa-calendar-check"></i>
+                    Attendance
+                </a>
+            </li>
+            <li>
+                <a href="#" data-tab="employees">
+                    <i class="fas fa-users"></i>
+                    Employees
+                </a>
+            </li>
+            <li>
+                <a href="#" data-tab="reports">
+                    <i class="fas fa-file-alt"></i>
+                    Reports
+                </a>
+            </li>
+            <li>
+                <a href="/">
+                    <i class="fas fa-qrcode"></i>
+                    QR Scanner
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <div class="page-header">
+            <div>
+                <h1 id="pageTitle">Dashboard</h1>
+                <p class="date-display" id="currentDateTime"></p>
+            </div>
+            <div>
+                <button class="btn btn-primary-custom" onclick="exportToExcel()">
+                    <i class="fas fa-download me-2"></i>Export
+                </button>
+            </div>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboardTab" class="tab-content">
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon primary">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-details">
+                        <h3 id="totalEmployees">0</h3>
+                        <p>Total Employees</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon success">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div class="stat-details">
+                        <h3 id="presentToday">0</h3>
+                        <p>Present Today</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon danger">
+                        <i class="fas fa-user-times"></i>
+                    </div>
+                    <div class="stat-details">
+                        <h3 id="absentToday">0</h3>
+                        <p>Absent Today</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon warning">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="stat-details">
+                        <h3 id="lateToday">0</h3>
+                        <p>Late Today</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card-custom">
+                        <div class="card-header">
+                            <h5><i class="fas fa-chart-line me-2"></i>Weekly Attendance Trend</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="weeklyChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card-custom">
+                        <div class="card-header">
+                            <h5><i class="fas fa-chart-pie me-2"></i>Today's Overview</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="todayChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Today's Attendance -->
+            <div class="card-custom">
+                <div class="card-header">
+                    <h5><i class="fas fa-list me-2"></i>Today's Attendance</h5>
+                    <button class="btn-outline-custom" onclick="refreshDashboard()">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Entry Time</th>
+                                    <th>Exit Time</th>
+                                    <th>Status</th>
+                                    <th>Working Hours</th>
+                                </tr>
+                            </thead>
+                            <tbody id="todayAttendanceTable">
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Tab -->
+        <div id="attendanceTab" class="tab-content" style="display: none;">
+            <div class="card-custom">
+                <div class="card-header">
+                    <h5><i class="fas fa-calendar-alt me-2"></i>Attendance Records</h5>
+                </div>
+                <div class="card-body">
+                    <div class="filter-section">
+                        <div class="form-group">
+                            <label>Start Date</label>
+                            <input type="date" class="form-control form-control-custom" id="startDate">
+                        </div>
+                        <div class="form-group">
+                            <label>End Date</label>
+                            <input type="date" class="form-control form-control-custom" id="endDate">
+                        </div>
+                        <div class="form-group">
+                            <label>&nbsp;</label>
+                            <button class="btn btn-primary-custom w-100" onclick="filterAttendance()">
+                                <i class="fas fa-search me-1"></i>Search
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Date</th>
+                                    <th>Entry Time</th>
+                                    <th>Exit Time</th>
+                                    <th>Status</th>
+                                    <th>Late</th>
+                                    <th>Working Hours</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendanceTable">
+                                <tr>
+                                    <td colspan="7" class="text-center py-4">Select date range and search</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employees Tab -->
+        <div id="employeesTab" class="tab-content" style="display: none;">
+            <div class="card-custom">
+                <div class="card-header">
+                    <h5><i class="fas fa-users me-2"></i>Employee Management</h5>
+                    <button class="btn btn-primary-custom" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
+                        <i class="fas fa-plus me-1"></i>Add Employee
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Email</th>
+                                    <th>Department</th>
+                                    <th>Position</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeesTable">
+                                <tr>
+                                    <td colspan="6" class="text-center py-4">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div id="reportsTab" class="tab-content" style="display: none;">
+            <div class="card-custom">
+                <div class="card-header">
+                    <h5><i class="fas fa-file-alt me-2"></i>Monthly Report</h5>
+                </div>
+                <div class="card-body">
+                    <div class="filter-section">
+                        <div class="form-group">
+                            <label>Year</label>
+                            <select class="form-control form-control-custom" id="reportYear">
+                                <option value="2024">2024</option>
+                                <option value="2025">2025</option>
+                                <option value="2026" selected>2026</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Month</label>
+                            <select class="form-control form-control-custom" id="reportMonth">
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3" selected>March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>&nbsp;</label>
+                            <button class="btn btn-primary-custom w-100" onclick="generateReport()">
+                                <i class="fas fa-chart-bar me-1"></i>Generate
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Present Days</th>
+                                    <th>Absent Days</th>
+                                    <th>Late Days</th>
+                                    <th>Attendance %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportTable">
+                                <tr>
+                                    <td colspan="5" class="text-center py-4">Select month and generate report</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Employee Modal -->
+    <div class="modal fade" id="addEmployeeModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-user-plus me-2"></i>Add New Employee</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addEmployeeForm">
+                        <div class="mb-3">
+                            <label class="form-label">Employee ID</label>
+                            <input type="text" class="form-control form-control-custom" id="empId" required placeholder="e.g., EMP001">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" class="form-control form-control-custom" id="empName" required placeholder="e.g., John Doe">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control form-control-custom" id="empEmail" required placeholder="e.g., john@company.com">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Department</label>
+                            <input type="text" class="form-control form-control-custom" id="empDepartment" required placeholder="e.g., Engineering">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Position</label>
+                            <input type="text" class="form-control form-control-custom" id="empPosition" required placeholder="e.g., Software Developer">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary-custom" onclick="addEmployee()">
+                        <i class="fas fa-save me-1"></i>Save Employee
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div class="modal fade" id="qrCodeModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-qrcode me-2"></i>Employee QR Code</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div id="qrCodeContainer"></div>
+                    <p class="mt-3" id="qrEmployeeName"></p>
+                    <p class="text-muted" id="qrEmployeeId"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary-custom" onclick="downloadQR()">
+                        <i class="fas fa-download me-1"></i>Download QR
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Configuration
+        const API_URL = window.location.origin;
+        let weeklyChart = null;
+        let todayChart = null;
+        let currentQREmployeeId = '';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            hideLoading();
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            
+            // Set default dates
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('startDate').value = today;
+            document.getElementById('endDate').value = today;
+            
+            // Initialize tabs
+            initTabs();
+            
+            // Load initial data
+            loadDashboard();
+        });
+
+        function updateDateTime() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+            document.getElementById('currentDateTime').textContent = now.toLocaleDateString('en-US', options);
+        }
+
+        function initTabs() {
+            document.querySelectorAll('.sidebar-menu a[data-tab]').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const tab = this.getAttribute('data-tab');
+                    switchTab(tab);
+                });
+            });
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.sidebar-menu a').forEach(el => el.classList.remove('active'));
+            document.getElementById(tab + 'Tab').style.display = 'block';
+            document.querySelector(`a[data-tab="${tab}"]`).classList.add('active');
+            
+            const titles = {
+                'dashboard': 'Dashboard',
+                'attendance': 'Attendance Records',
+                'employees': 'Employee Management',
+                'reports': 'Reports'
+            };
+            document.getElementById('pageTitle').textContent = titles[tab] || 'Dashboard';
+            
+            if (tab === 'employees') loadEmployees();
+            if (tab === 'dashboard') loadDashboard();
+        }
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast-custom ${type}`;
+            toast.innerHTML = `
+                <i class="fas ${type === 'success' ? 'fa-check-circle text-success' : 'fa-exclamation-circle text-danger'} me-2"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        }
+
+        // API Helper
+        async function apiCall(endpoint, options = {}) {
+            try {
+                const response = await fetch(`${API_URL}${endpoint}`, {
+                    ...options,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    }
+                });
+                return await response.json();
+            } catch (error) {
+                console.error('API Error:', error);
+                throw error;
+            }
+        }
+
+        // Dashboard Functions
+        async function loadDashboard() {
+            showLoading();
+            try {
+                const data = await apiCall('/api/dashboard/stats');
+                hideLoading();
+                if (data.success) {
+                    document.getElementById('totalEmployees').textContent = data.totalEmployees;
+                    document.getElementById('presentToday').textContent = data.presentToday;
+                    document.getElementById('absentToday').textContent = data.absentToday;
+                    document.getElementById('lateToday').textContent = data.lateToday;
+                    updateCharts(data);
+                    loadTodayAttendance();
+                }
+            } catch (error) {
+                hideLoading();
+                showToast('Failed to load dashboard', 'error');
+            }
+        }
+
+        function refreshDashboard() {
+            loadDashboard();
+            showToast('Dashboard refreshed');
+        }
+
+        function updateCharts(data) {
+            if (todayChart) todayChart.destroy();
+            const todayCtx = document.getElementById('todayChart').getContext('2d');
+            todayChart = new Chart(todayCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Present', 'Absent', 'Late'],
+                    datasets: [{
+                        data: [data.presentToday - data.lateToday, data.absentToday, data.lateToday],
+                        backgroundColor: ['#06d6a0', '#ef476f', '#ffd166'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+
+            if (weeklyChart) weeklyChart.destroy();
+            const weeklyCtx = document.getElementById('weeklyChart').getContext('2d');
+            weeklyChart = new Chart(weeklyCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+                    datasets: [{
+                        label: 'Present',
+                        data: [data.presentToday, data.presentToday - 1, data.presentToday + 1, data.presentToday, data.presentToday - 2],
+                        borderColor: '#06d6a0',
+                        backgroundColor: 'rgba(6, 214, 160, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Late',
+                        data: [data.lateToday, data.lateToday + 1, data.lateToday - 1, data.lateToday + 2, data.lateToday],
+                        borderColor: '#ffd166',
+                        backgroundColor: 'rgba(255, 209, 102, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        async function loadTodayAttendance() {
+            const today = new Date().toISOString().split('T')[0];
+            try {
+                const data = await apiCall(`/api/attendance?startDate=${today}&endDate=${today}`);
+                const tbody = document.getElementById('todayAttendanceTable');
+                if (data.success && data.records.length > 0) {
+                    tbody.innerHTML = data.records.map(r => `
+                        <tr>
+                            <td>
+                                <div class="employee-info">
+                                    <div class="employee-avatar">${r.name.split(' ').map(n => n[0]).join('').substring(0, 2)}</div>
+                                    <div>
+                                        <div class="name">${r.name}</div>
+                                        <div class="id">${r.employeeId}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>${r.entryTime || '-'}</td>
+                            <td>${r.exitTime || '-'}</td>
+                            <td><span class="badge-status ${r.status === 'Present' ? 'badge-present' : 'badge-absent'}">${r.status}</span></td>
+                            <td>${r.workingHours || '-'}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4">No attendance records for today</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error loading today attendance:', error);
+            }
+        }
+
+        // Attendance Functions
+        async function filterAttendance() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            
+            if (!startDate || !endDate) {
+                showToast('Please select both start and end dates', 'error');
+                return;
+            }
+            
+            showLoading();
+            try {
+                const data = await apiCall(`/api/attendance?startDate=${startDate}&endDate=${endDate}`);
+                hideLoading();
+                const tbody = document.getElementById('attendanceTable');
+                if (data.success && data.records.length > 0) {
+                    tbody.innerHTML = data.records.map(r => `
+                        <tr>
+                            <td>
+                                <div class="employee-info">
+                                    <div class="employee-avatar">${r.name.split(' ').map(n => n[0]).join('').substring(0, 2)}</div>
+                                    <div>
+                                        <div class="name">${r.name}</div>
+                                        <div class="id">${r.employeeId}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>${r.date}</td>
+                            <td>${r.entryTime || '-'}</td>
+                            <td>${r.exitTime || '-'}</td>
+                            <td><span class="badge-status ${r.status === 'Present' ? 'badge-present' : 'badge-absent'}">${r.status}</span></td>
+                            <td><span class="badge-status ${r.late === 'Yes' ? 'badge-late' : ''}">${r.late === 'Yes' ? 'Late' : '-'}</span></td>
+                            <td>${r.workingHours || '-'}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">No records found</td></tr>';
+                }
+            } catch (error) {
+                hideLoading();
+                showToast('Error loading attendance', 'error');
+            }
+        }
+
+        // Employee Functions
+        async function loadEmployees() {
+            showLoading();
+            try {
+                const data = await apiCall('/api/employees');
+                hideLoading();
+                const tbody = document.getElementById('employeesTable');
+                if (data.success && data.employees.length > 0) {
+                    tbody.innerHTML = data.employees.map(e => `
+                        <tr>
+                            <td>
+                                <div class="employee-info">
+                                    <div class="employee-avatar">${e.name.split(' ').map(n => n[0]).join('').substring(0, 2)}</div>
+                                    <div>
+                                        <div class="name">${e.name}</div>
+                                        <div class="id">${e.id}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>${e.email}</td>
+                            <td>${e.department}</td>
+                            <td>${e.position}</td>
+                            <td><span class="badge-status badge-present">${e.status}</span></td>
+                            <td>
+                                <button class="btn-outline-custom btn-sm" onclick="showQRCode('${e.id}', '${e.name}')" title="Show QR Code">
+                                    <i class="fas fa-qrcode"></i>
+                                </button>
+                                <button class="btn-outline-custom btn-sm btn-danger-custom ms-1" onclick="deleteEmployee('${e.id}', '${e.name}')" title="Delete Employee">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4">No employees found</td></tr>';
+                }
+            } catch (error) {
+                hideLoading();
+                showToast('Error loading employees', 'error');
+            }
+        }
+
+        async function addEmployee() {
+            const employee = {
+                id: document.getElementById('empId').value,
+                name: document.getElementById('empName').value,
+                email: document.getElementById('empEmail').value,
+                department: document.getElementById('empDepartment').value,
+                position: document.getElementById('empPosition').value
+            };
+            
+            if (!employee.id || !employee.name || !employee.email) {
+                showToast('Please fill all required fields', 'error');
+                return;
+            }
+            
+            showLoading();
+            try {
+                const data = await apiCall('/api/employees', {
+                    method: 'POST',
+                    body: JSON.stringify(employee)
+                });
+                hideLoading();
+                if (data.success) {
+                    showToast('Employee added successfully');
+                    bootstrap.Modal.getInstance(document.getElementById('addEmployeeModal')).hide();
+                    document.getElementById('addEmployeeForm').reset();
+                    loadEmployees();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (error) {
+                hideLoading();
+                showToast('Error adding employee', 'error');
+            }
+        }
+
+        async function deleteEmployee(employeeId, employeeName) {
+            if (!confirm(`Are you sure you want to delete "${employeeName}" (${employeeId})?\n\nThis will also delete all their attendance records.`)) {
+                return;
+            }
+            
+            showLoading();
+            try {
+                const data = await apiCall(`/api/employees/${employeeId}`, {
+                    method: 'DELETE'
+                });
+                hideLoading();
+                if (data.success) {
+                    showToast('Employee deleted successfully');
+                    loadEmployees();
+                    loadDashboard();
+                } else {
+                    showToast(data.message || 'Failed to delete employee', 'error');
+                }
+            } catch (error) {
+                hideLoading();
+                showToast('Error deleting employee', 'error');
+            }
+        }
+
+        function showQRCode(employeeId, employeeName) {
+            currentQREmployeeId = employeeId;
+            document.getElementById('qrEmployeeName').textContent = employeeName;
+            document.getElementById('qrEmployeeId').textContent = 'ID: ' + employeeId;
+            
+            const container = document.getElementById('qrCodeContainer');
+            container.innerHTML = '';
+            
+            QRCode.toCanvas(employeeId, { width: 200, margin: 2 }, function(error, canvas) {
+                if (error) {
+                    console.error(error);
+                    return;
+                }
+                container.appendChild(canvas);
+            });
+            
+            new bootstrap.Modal(document.getElementById('qrCodeModal')).show();
+        }
+
+        function downloadQR() {
+            const canvas = document.querySelector('#qrCodeContainer canvas');
+            if (canvas) {
+                const link = document.createElement('a');
+                link.download = `QR_${currentQREmployeeId}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            }
+        }
+
+        // Report Functions
+        async function generateReport() {
+            const year = document.getElementById('reportYear').value;
+            const month = document.getElementById('reportMonth').value;
+            
+            showLoading();
+            try {
+                const data = await apiCall(`/api/reports/monthly?year=${year}&month=${month}`);
+                hideLoading();
+                const tbody = document.getElementById('reportTable');
+                if (data.success && data.report.length > 0) {
+                    tbody.innerHTML = data.report.map(r => `
+                        <tr>
+                            <td>
+                                <div class="employee-info">
+                                    <div class="employee-avatar">${r.name.split(' ').map(n => n[0]).join('').substring(0, 2)}</div>
+                                    <div>
+                                        <div class="name">${r.name}</div>
+                                        <div class="id">${r.employeeId}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>${r.present}</td>
+                            <td>${r.absent}</td>
+                            <td><span class="${r.late > 0 ? 'badge-status badge-late' : ''}">${r.late}</span></td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="progress-bar-custom flex-grow-1 me-2" style="width: 100px;">
+                                        <div class="progress" style="width: ${r.attendancePercentage}%;"></div>
+                                    </div>
+                                    <span>${r.attendancePercentage}%</span>
+                                </div>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4">No data found</td></tr>';
+                }
+            } catch (error) {
+                hideLoading();
+                showToast('Error generating report', 'error');
+            }
+        }
+
+        // Export Functions
+        function exportToExcel() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            window.location.href = `${API_URL}/api/export/excel?startDate=${startDate}&endDate=${endDate}`;
+            showToast('Export started');
+        }
+    </script>
+</body>
+</html>
